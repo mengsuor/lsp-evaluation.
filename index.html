@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Logistic Service Provider Evaluation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one working page. Left, a single input grid (measures down, providers across). Right, a sticky results panel. */
+:root {
+  --bg: #EEF1F5;
+  --surface: #FFFFFF;
+  --surface-2: #F6F8FA;
+  --fg: #14202E;
+  --muted: #5A6A7C;
+  --line: #D9DFE7;
+  --accent: #1B3A57;
+  --accent-2: #2F6FA3;
+  --accent-soft: #E3ECF5;
+  --accent-fg: #FFFFFF;
+  --c1: #2F6FA3; --c2: #D9822B; --c3: #3C9D6B; --c4: #8E5BB5; --c5: #C2487A; --c6: #6B7C8C; --c7: #A38F00;
+  --good: #1B7A4B;
+  --good-soft: #DDF1E6;
+  --warn: #A25B00;
+  --warn-soft: #FBEBD0;
+  --bad: #B3261E;
+  --input: #FFFFFF;
+  --font: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1620; --surface: #151F2B; --surface-2: #1A2635; --fg: #E6ECF3; --muted: #94A5B8; --line: #28374A;
+    --accent: #9CC4EA; --accent-2: #6FA9DB; --accent-soft: #1D3248; --accent-fg: #0E1620;
+    --good: #6FD1A0; --good-soft: #173528; --warn: #F0B964; --warn-soft: #3A2C12; --bad: #F2877F; --input: #101A26;
+    --c1: #6FA9DB; --c2: #F0A25C; --c3: #6FD1A0; --c4: #B995DB; --c5: #E083AE; --c6: #A9B8C6; --c7: #E0CD4A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1620; --surface: #151F2B; --surface-2: #1A2635; --fg: #E6ECF3; --muted: #94A5B8; --line: #28374A;
+  --accent: #9CC4EA; --accent-2: #6FA9DB; --accent-soft: #1D3248; --accent-fg: #0E1620;
+  --good: #6FD1A0; --good-soft: #173528; --warn: #F0B964; --warn-soft: #3A2C12; --bad: #F2877F; --input: #101A26;
+  --c1: #6FA9DB; --c2: #F0A25C; --c3: #6FD1A0; --c4: #B995DB; --c5: #E083AE; --c6: #A9B8C6; --c7: #E0CD4A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; padding-block: 0 48px; margin: 0; }
+.top { background: var(--accent); color: var(--accent-fg); margin: 0 0 20px; padding-block: 22px 20px; }
+.top-in, .main { max-width: none; margin: 0; padding-left: max(clamp(16px, 3vw, 56px), env(safe-area-inset-left, 0px)); padding-right: max(clamp(16px, 3vw, 56px), env(safe-area-inset-right, 0px)); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; font-weight: 600; }
+h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; margin: 4px 0 6px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { opacity: 0.88; max-width: 70ch; }
+h2 { font-size: 1rem; margin: 0; font-weight: 600; }
+p { margin: 0; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 24px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.panel-head .meta { color: var(--muted); font-size: 0.8125rem; }
+.scroll { overflow-x: auto; }
+.scroll.tall { overflow: auto; max-height: 72vh; }
+.c-ideal { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--muted); }
+thead .c-ideal { font-size: 0.75rem; }
+td.c-ideal { font-weight: 600; color: var(--fg); }
+.num.miss { border-color: var(--bad); border-style: dashed; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.875rem; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; background: var(--surface); }
+thead th { background: var(--surface-2); vertical-align: bottom; position: sticky; top: 0; }
+.c-measure { min-width: 210px; position: sticky; left: 0; z-index: 2; }
+thead .c-measure { z-index: 3; background: var(--surface-2); }
+.c-unit { min-width: 110px; color: var(--muted); white-space: nowrap; }
+.c-dir { min-width: 100px; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+.c-prov { min-width: 125px; }
+tr.grp td { background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.02em; padding-block: 6px; }
+tr.grp td .wt { float: right; font-weight: 500; opacity: 0.9; }
+tr.grp td.c-measure { background: var(--accent-soft); }
+.name-in { width: 100%; font-weight: 600; font-size: 0.875rem; }
+input { font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 100%; min-width: 0; }
+input.num { text-align: right; font-variant-numeric: tabular-nums; }
+select.sc { width: 100%; }
+input:hover { border-color: var(--accent-2); }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+input[aria-invalid="true"] { border-color: var(--bad); }
+.th-top { display: flex; flex-direction: column; gap: 4px; }
+.th-top .rm { align-self: flex-end; font-size: 0.75rem; color: var(--muted); background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline; }
+.th-top .rm:hover { color: var(--bad); }
+button { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent-2); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+button.quiet { border: none; background: none; color: var(--muted); text-decoration: underline; padding: 6px 4px; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.status-row td { background: var(--surface-2); font-size: 0.8125rem; border-bottom: none; }
+.status-row .ok { color: var(--good); font-weight: 600; }
+.status-row .bad { color: var(--warn); font-weight: 600; }
+.status-row td.c-measure { background: var(--surface-2); color: var(--muted); }
+.tabs { display: flex; gap: 0; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.tab { display: flex; align-items: center; gap: 7px; background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 8px 9px; margin-bottom: -1px; white-space: nowrap; font-size: 0.8125rem; color: var(--muted); font-weight: 600; cursor: pointer; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent-2); }
+.tab .tn { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 0.6875rem; }
+.tab .tb { font-size: 0.75rem; font-weight: 500; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.tab .tb.bad { color: var(--warn); border-color: var(--warn); }
+.tp[hidden] { display: none; }
+.tb:empty { display: none; }
+.tab.done .tn { background: var(--good); border-color: var(--good); color: var(--surface); }
+.switch { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent-2); }
+.sub-h { font-size: 0.95rem; margin: 0 0 4px; font-weight: 600; }
+.sl { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) 210px; gap: 12px; align-items: center; padding-block: 8px; border-top: 1px solid var(--line); }
+.sl:first-child { border-top: none; }
+.sl input[type=range] { padding: 0; width: 100%; accent-color: var(--accent-2); }
+.sl .val { font-variant-numeric: tabular-nums; font-size: 0.875rem; text-align: right; }
+.sl .val b { font-weight: 700; }
+@media (max-width: 640px) { .sl { grid-template-columns: 1fr 100px; } .sl input[type=range] { grid-column: 1 / -1; grid-row: 2; } }
+table.plain { min-width: 0; }
+table.plain th, table.plain td { white-space: nowrap; }
+table.plain td.cell { min-width: 96px; font-variant-numeric: tabular-nums; }
+.chg-up { color: var(--good); font-weight: 600; }
+.chg-down { color: var(--warn); font-weight: 600; }
+.left { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.pw-body { padding: 14px 18px 8px; display: flex; flex-direction: column; gap: 6px; }
+.pw-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 12px; }
+.pbox { display: grid; grid-template-columns: 140px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.pbox-h { display: flex; flex-direction: column; justify-content: center; gap: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 12px 14px; }
+.pbox-n { font-size: 0.75rem; font-weight: 500; }
+.pbox-b { display: flex; flex-direction: column; min-width: 0; }
+.prow { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 230px); align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--line); min-width: 0; }
+.prow:first-child { border-top: none; }
+.prow-t { font-size: 0.8125rem; color: var(--muted); }
+.prow-t b { color: var(--fg); display: block; font-size: 0.875rem; }
+.prow-c select { width: 100%; font-size: 0.8125rem; padding: 4px 6px; }
+.prow-c { min-width: 0; }
+@media (max-width: 640px) { .pbox { grid-template-columns: minmax(0, 1fr); } .prow { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.pair { display: grid; grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px 12px; align-items: center; padding-block: 7px; border-top: 1px solid var(--line); }
+.pair:first-child { border-top: none; }
+.pn { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+select { font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 100%; min-width: 0; }
+select:hover:not(:disabled) { border-color: var(--accent-2); }
+select:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+select:disabled { opacity: 0.5; }
+@media (max-width: 640px) { .pair { grid-template-columns: 24px minmax(0, 1fr); } .pair select:last-child { grid-column: 2; } }
+.ed-body { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 16px; }
+.ed-cols, .sub-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.1fr) 76px; gap: 8px; align-items: center; }
+.ed-cols { font-size: 0.75rem; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding-inline: 2px; }
+.crit { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.crit-head { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--accent-soft); }
+.crit-head input { font-weight: 700; flex: 1; }
+.crit-head .cnt { font-size: 0.8125rem; color: var(--accent); white-space: nowrap; }
+.subs { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+button.mini { padding: 5px 10px; font-size: 0.8125rem; }
+button.mini.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+@media (max-width: 760px) { .ed-cols { display: none; } .sub-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sub-row > :first-child { grid-column: 1 / -1; } }
+.pill { font-size: 0.8125rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+.pill.ok { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--warn-soft); color: var(--warn); }
+.side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 980px) { .side { position: static; } }
+.res-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.ranks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rank { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.rank.first { border-color: var(--accent-2); background: var(--accent-soft); }
+.rank .pos { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 0.875rem; }
+.rank.first .pos { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.rank .nm { font-weight: 600; overflow-wrap: anywhere; }
+.rank .sc { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.05rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent-2); }
+.rank.first .bar { background: var(--surface); }
+.empty { color: var(--muted); font-size: 0.875rem; background: var(--surface-2); border-radius: 6px; padding: 14px; }
+.note { color: var(--muted); font-size: 0.8125rem; }
+.wlist { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 16px; }
+.wl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 0.8125rem; }
+.wl b { font-variant-numeric: tabular-nums; }
+.wl .bar { grid-column: 1 / -1; margin-top: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 20; background: var(--surface); color: var(--good); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font-size: 0.875rem; box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+.toast:empty { display: none; }
+
+.rb-body { display: grid; grid-template-columns: minmax(260px, 1.1fr) minmax(0, 1.3fr) minmax(240px, 0.8fr); gap: 28px; padding: 16px 18px; }
+@media (max-width: 1100px) { .rb-body { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.rb-col { min-width: 0; }
+.rb-col .sub-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.rb-col .sub-h .meta { font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.head-actions button { padding: 5px 10px; font-size: 0.8125rem; }
+.sum p { margin-bottom: 8px; }
+.sum .lead { font-size: 1.05rem; }
+.sum .callout { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px 10px; font-size: 0.8125rem; }
+details.how { margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--surface-2); font-size: 0.8125rem; }
+details.how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.how ol { margin: 8px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+details.how table { margin-top: 6px; font-size: 0.8125rem; }
+.chart { border-top: 1px solid var(--line); padding: 14px 18px 18px; }
+.chart .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8125rem; margin-bottom: 10px; }
+.chart .lg { display: inline-flex; align-items: center; gap: 6px; }
+.chart .lg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.cmix { display: grid; grid-template-columns: minmax(340px, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+@media (max-width: 900px) { .cmix { grid-template-columns: minmax(0, 1fr); } }
+.radar { min-width: 0; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 24px; }
+.cr-n { font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px; }
+.cb { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; align-items: center; margin-bottom: 3px; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.cb .tr { height: 10px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.cb .tr i { display: block; height: 100%; border-radius: 3px; }
+.howto { background: var(--accent-soft); border-radius: 8px; padding: 12px 16px; font-size: 0.8125rem; color: var(--fg); }
+.howto b { color: var(--accent); display: block; margin-bottom: 4px; font-size: 0.8125rem; letter-spacing: 0.02em; }
+.howto ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.crmon { display: grid; grid-template-columns: auto minmax(220px, 1fr) auto; gap: 6px 20px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; background: var(--surface-2); margin-bottom: 14px; }
+.crmon .lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.crmon .big { font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.crmon .big.ok { color: var(--good); }
+.crmon .big.bad { color: var(--warn); }
+.gauge { position: relative; height: 12px; border-radius: 6px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--good-soft) 0 50%, var(--warn-soft) 50% 100%); }
+.gauge .mk { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: var(--fg); transform: translateX(-50%); }
+.gscale { position: relative; height: 18px; margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+.gscale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.gscale span:first-child { transform: none; }
+.gscale span:last-child { transform: translateX(-100%); }
+.cstats { display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.cstats span:nth-child(odd) { color: var(--muted); }
+.crmsg { grid-column: 1 / -1; font-size: 0.8125rem; }
+.crmsg.ok { color: var(--good); }
+.crmsg.bad { color: var(--warn); font-weight: 600; }
+.recs { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; font-size: 0.8125rem; }
+.recs ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.recs li i { font-style: normal; font-weight: 600; }
+.prow.flag { background: var(--warn-soft); }
+.prow.flag .prow-t::after { content: "Review this comparison"; display: block; color: var(--warn); font-size: 0.75rem; font-weight: 600; }
+@media (max-width: 760px) { .crmon { grid-template-columns: minmax(0, 1fr); } }
+.beb { position: relative; height: 10px; background: var(--line); border-radius: 5px; min-width: 150px; }
+.beb .seg { position: absolute; top: 0; bottom: 0; background: var(--good); opacity: 0.55; border-radius: 5px; }
+.beb .mk { position: absolute; top: -4px; width: 3px; height: 18px; background: var(--fg); transform: translateX(-50%); border-radius: 2px; }
+.be-sum { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 0.875rem; }
+table.plain td.wrapc { white-space: normal; min-width: 200px; }
+.pv { position: fixed; inset: 0; z-index: 30; background: rgba(10, 20, 30, 0.6); display: grid; place-items: center; padding: 16px; }
+.pv[hidden] { display: none; }
+.pv-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; width: min(1000px, 100%); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+.pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.pv-head h2 { margin-right: auto; }
+.pv-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8125rem; }
+.pv-opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.pv-opts input { width: 16px; height: 16px; accent-color: var(--accent-2); }
+.pv-body { overflow: auto; padding: 18px; background: var(--surface-2); min-height: 0; }
+.pv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.rep { background: #FFFFFF; color: #14202E; border: 1px solid var(--line); border-radius: 4px; padding: 28px 32px; font-size: 0.875rem; overflow-x: auto; }
+.rep h1 { color: #14202E; font-size: 1.25rem; margin: 0 0 4px; }
+.rep p { margin: 0 0 6px; }
+.rep p.meta { color: #55606C; font-size: 0.8125rem; }
+.rep table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; margin: 4px 0 18px; }
+.rep th, .rep td { border: 1px solid #B8C0CA; padding: 4px 8px; text-align: left; background: #FFFFFF; color: #14202E; white-space: nowrap; }
+.rep th { background: #EEF1F5; position: static; }
+.goto { margin-top: 8px; }
+.foot { margin-top: 24px; color: var(--muted); font-size: 0.8125rem; display: flex; gap: 8px 20px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+
+<header class="top"><div class="top-in">
+  <div class="eyebrow">Collection provider evaluation</div>
+  <h1>Logistic Service Provider Evaluation</h1>
+  <p class="sub">Set up the evaluation criteria, compare their importance, then enter each provider's values. The ranking calculates automatically.</p>
+</div></header>
+
+
+<div class="main">
+  <div class="left">
+    <div class="tabs" role="tablist" aria-label="Workspace">
+      <button type="button" class="tab" role="tab" id="t-res" aria-selected="true" aria-controls="p-res" data-tab="res"><span class="tn">1</span> Results <span class="tb" id="tbRes"></span></button>
+      <button type="button" class="tab" role="tab" id="t-crit" aria-selected="false" aria-controls="p-crit" data-tab="crit" tabindex="-1"><span class="tn">2</span> Evaluation criteria setup <span class="tb" id="tbCrit"></span></button>
+      <button type="button" class="tab" role="tab" id="t-pw" aria-selected="false" aria-controls="p-pw" data-tab="pw" tabindex="-1"><span class="tn">3</span> Pairwise comparison <span class="tb" id="tbPw"></span></button>
+      <button type="button" class="tab" role="tab" id="t-data" aria-selected="false" aria-controls="p-data" data-tab="data" tabindex="-1"><span class="tn">4</span> LSP Input <span class="tb" id="tbData"></span></button>
+      <button type="button" class="tab" role="tab" id="t-wi" aria-selected="false" aria-controls="p-wi" data-tab="wi" tabindex="-1"><span class="tn">5</span> What-if analysis <span class="tb" id="tbWi"></span></button>
+    </div>
+
+    <section class="panel tp" id="p-crit" role="tabpanel" aria-labelledby="t-crit" hidden>
+      <div class="panel-head">
+        <h2>Evaluation criteria setup</h2>
+        <div class="actions"><button type="button" id="addCrit">Add criterion</button><button type="button" class="quiet" id="resetCfg">Reset to project defaults</button></div>
+      </div>
+      <div class="ed-body">
+        <div class="howto"><b>How to use this sheet</b><ol><li>Type in the boxes to rename a criterion or a measure.</li><li>Set the unit, and choose whether a lower or a higher value is better.</li><li>Use Add criterion or Add measure to extend the list, then go to the Pairwise comparison sheet.</li></ol></div>
+        <div class="ed-cols" aria-hidden="true"><span>Measure</span><span>Unit</span><span>Better when</span><span></span></div>
+        <div id="editor" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+    </section>
+
+    <section class="panel tp" id="p-pw" role="tabpanel" aria-labelledby="t-pw" hidden>
+      <div class="panel-head">
+        <h2>Pairwise comparison</h2>
+        <div class="actions"><span id="crPill" class="pill ok"></span></div>
+      </div>
+      <div class="pw-body">
+        <div class="howto"><b>How to use this sheet</b><ol><li>Read each row as: the criterion in the box compared with the criterion named in the row.</li><li>Choose which one matters more and by how much, or choose Equally important.</li><li>Check that the label at the top says the answers are consistent. The weights on the Results sheet update straight away.</li></ol></div>
+        <div class="crmon" id="crMon" aria-live="polite"></div>
+        <div id="pairs"></div>
+      </div>
+    </section>
+
+    <section class="panel tp" id="p-data" role="tabpanel" aria-labelledby="t-data" hidden>
+      <div class="panel-head">
+        <h2>LSP Input</h2>
+        <div class="actions"><span class="meta" id="meta"></span><button type="button" id="add">Add provider</button><button type="button" id="saveData" hidden>Save data file</button><button type="button" id="loadData">Load data file</button><button type="button" class="quiet" id="clear">Clear all numbers</button><input type="file" id="loadFile" accept=".json,application/json" hidden></div>
+      </div>
+      <div style="padding:14px 18px 0"><div class="howto"><b>How to use this sheet</b><ol><li>Type a name for each logistics service provider in the column headings. Use Add provider for more columns.</li><li>Enter a value for every measure: type a number, or choose a 1 to 5 score from the list. A block copied from Excel can be pasted into the first cell.</li><li>Ideal best and Ideal worst fill in automatically. Complete at least two providers to see the ranking on the Results sheet.</li></ol></div></div>
+      <div class="scroll tall" style="margin-top:14px"><table id="grid"></table></div>
+    </section>
+
+    <section class="panel tp" id="p-res" role="tabpanel" aria-labelledby="t-res">
+    <div class="panel-head">
+      <div class="actions"><h2 id="rTitle">Results</h2><span class="pill bad" id="wiChip" hidden>What-if weights active</span><span class="meta" id="rMeta">TOPSIS score, 0 to 1</span></div>
+      <div class="head-actions">
+        <button type="button" id="copy">Copy results</button>
+        <button type="button" class="primary" id="pvBtn">Preview report</button>
+      </div>
+    </div>
+    <div class="rb-body">
+      <div class="rb-col"><h3 class="sub-h">Ranking <span class="meta">TOPSIS score</span></h3><div id="results"></div></div>
+      <div class="rb-col"><h3 class="sub-h">What the result says</h3><div class="sum" id="summary"></div>
+        <details class="how" id="how"><summary>How is this score calculated?</summary>
+          <ol>
+            <li>Each measure is scaled so different units can be compared: every value is divided by the square root of the sum of squares of that measure across providers.</li>
+            <li>Each scaled value is multiplied by the measure's weight (the criterion weight, shared equally among the measures under that criterion).</li>
+            <li>The ideal best is the best weighted value on each measure (lowest when lower is better, otherwise highest). The ideal worst is the opposite. Both are shown in the LSP Input tab, in the original units.</li>
+            <li>For every provider the distance to the ideal best (D+) and to the ideal worst (D-) is calculated across all measures.</li>
+            <li>Score = D- ÷ (D+ + D-). The score runs from 0 to 1, and a higher score is better.</li>
+          </ol>
+          <div class="scroll"><table class="plain" id="howTbl"></table></div>
+        </details>
+      </div>
+      <div class="rb-col"><h3 class="sub-h">Criteria importance <span class="meta" id="crMeta"></span></h3><div class="wlist" id="weights" style="padding:0"></div></div>
+    </div>
+    <div class="chart" id="chart" hidden></div>
+  </section>
+
+    <section class="panel tp" id="p-wi" role="tabpanel" aria-labelledby="t-wi" hidden>
+      <div class="panel-head">
+        <h2>What-if analysis</h2>
+        <div class="actions"><label class="switch"><input type="checkbox" id="wiOn"> Use what-if weights in the ranking</label><button type="button" class="quiet" id="wiReset">Reset to pairwise weights</button></div>
+      </div>
+      <div class="pw-body">
+        <div class="howto"><b>How to use this sheet</b><ol><li>Move any slider to test different priorities. The weights are rescaled to add up to 100%.</li><li>The Results sheet and the tables below show the new ranking. The break-even check shows how far each weight can move before first place changes.</li><li>Use Reset to pairwise weights to return to the answers from the Pairwise comparison sheet.</li></ol></div>
+        <div id="sliders"></div>
+      </div>
+      <div class="ed-body" style="padding-bottom:0">
+        <h3 class="sub-h">Break-even check</h3>
+        <p class="note">Shows how far the weight of one criterion can move before first place changes. The other weights are rescaled so the total stays at 100%. The check starts from the weights now in use.</p>
+        <div id="breakeven"></div>
+      </div>
+      <div class="ed-body" id="wiCompare"></div>
+      <div class="ed-body" style="padding-top:0">
+        <h3 class="sub-h">Score by criterion</h3>
+        <p class="note">How close each provider is to the best result on each criterion's own measures, from 0 (worst) to 1 (best). The numbers show where each provider is strong or weak.</p>
+        <div class="scroll"><table id="breakdown" class="plain"></table></div>
+      </div>
+    </section>
+  </div>
+
+</div>
+<div class="main"><div class="foot"><span>Importance weights come from AHP pairwise comparison. Scores use TOPSIS.</span><span>Values are calculated in this page and are not sent anywhere.</span><button type="button" class="quiet" id="sample">Load sample data</button></div></div>
+
+<div class="pv" id="pv" hidden>
+  <div class="pv-box" role="dialog" aria-modal="true" aria-labelledby="pvT">
+    <div class="pv-head">
+      <h2 id="pvT">Report preview</h2>
+      <div class="pv-opts" role="group" aria-label="Sections to include">
+        <label><input type="checkbox" data-sec="rank" checked> Ranking</label>
+        <label><input type="checkbox" data-sec="weights" checked> Criteria weights</label>
+        <label><input type="checkbox" data-sec="inputs" checked> Input values</label>
+      </div>
+      <button type="button" class="quiet" id="pvClose">Close</button>
+    </div>
+    <div class="pv-body" id="pvBody"></div>
+    <div class="pv-foot">
+      <button type="button" class="primary" id="copyTable">Copy for Word</button>
+      <button type="button" id="dlHtml" hidden>Download report (HTML)</button>
+      <button type="button" id="dlCsv" hidden>Download tables (CSV)</button>
+      <span class="note">The export matches the preview above.</span>
+    </div>
+  </div>
+</div>
+
+<span class="toast" id="toast" role="status"></span>
+
+<script>
+/* Standalone build: provides file downloads with a normal browser download, so no external service is needed. */
+window.claude = { use: function (name) {
+  if (name !== 'downloads') return Promise.resolve(null);
+  return Promise.resolve({ save: function (o) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var ext = (o.filename.split('.').pop() || '').toLowerCase();
+        var type = ext === 'json' ? 'application/json' : ext === 'csv' ? 'text/csv' : ext === 'html' ? 'text/html' : 'text/plain';
+        var url = URL.createObjectURL(new Blob([o.data], { type: type + ';charset=utf-8' }));
+        var a = document.createElement('a'); a.href = url; a.download = o.filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000); resolve();
+      } catch (e) { reject(e); }
+    });
+  } });
+} };
+</script>
+<script>
+(function () {
+  /*CALC-START*/
+  var AMT = [['Slightly', 2], ['Moderately', 3], ['Moderately to strongly', 4], ['Strongly', 5], ['Very strongly', 7], ['Extremely', 9]];
+  var RI = [0, 0, 0, 0.58, 0.9, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
+  function amtVal(l) { for (var i = 0; i < AMT.length; i++) if (AMT[i][0] === l) return AMT[i][1]; return 2; }
+  function defaultConfig() {
+    var names = ['Cost', 'Service Reliability', 'Scalability', 'Technology Capability', 'Sustainability'];
+    var raw = [
+      ['Average cost per kg', 0, '$ per kg', 'min', 'number'], ['Cost per pickup', 0, '$ per pickup', 'min', 'number'],
+      ['Collection frequency capability', 2, 'pickups per week', 'max', 'number'], ['Volume handling capacity', 2, 'kg per week', 'max', 'number'],
+      ['Service area coverage', 2, 'score 1-5', 'max', 'score'], ['Ability to add new collection sites', 2, 'score 1-5', 'max', 'score'],
+      ['On-time collection performance', 1, '% on time', 'max', 'pct'], ['Weekly collection consistency', 1, 'score 1-5', 'max', 'score'],
+      ['Loss and damage rate', 1, '% lost or damaged', 'min', 'pct'], ['Emissions reporting per collection', 4, 'score 1-5', 'max', 'score'],
+      ['Published ESG / sustainability reports', 4, 'score 1-5', 'max', 'score'], ['Tracking and live data', 3, 'score 1-5', 'max', 'score'],
+      ['Data integration and reporting', 3, 'score 1-5', 'max', 'score']
+    ];
+    var d = [['L','Slightly'],['L','Moderately'],['L','Moderately to strongly'],['L','Strongly'],['L','Slightly'],['L','Moderately'],['L','Strongly'],['L','Slightly'],['L','Moderately'],['E','Slightly']];
+    var P = [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]], pairs = {};
+    P.forEach(function (p, k) { pairs[p[0] + '_' + p[1]] = { side: d[k][0], amt: d[k][1] }; });
+    return {
+      criteria: names.map(function (n, i) { return { id: i, name: n }; }),
+      subs: raw.map(function (r, i) { return { id: i, name: r[0], c: r[1], unit: r[2], dir: r[3], kind: r[4] }; }),
+      pairs: pairs, nextC: 5, nextS: 13
+    };
+  }
+  function pairOf(pairs, a, b) { return pairs[a + '_' + b] || { side: 'E', amt: 'Slightly' }; }
+  function ahp(ids, pairs) {
+    var n = ids.length, a = [], i, j;
+    for (i = 0; i < n; i++) { a.push([]); for (j = 0; j < n; j++) a[i].push(1); }
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+      var q = pairOf(pairs, ids[i], ids[j]), v = 1;
+      if (q.side === 'L') v = amtVal(q.amt); else if (q.side === 'R') v = 1 / amtVal(q.amt);
+      a[i][j] = v; a[j][i] = 1 / v;
+    }
+    var cs = [], w = [], lam = 0;
+    for (j = 0; j < n; j++) { var t = 0; for (i = 0; i < n; i++) t += a[i][j]; cs.push(t); }
+    for (i = 0; i < n; i++) { var r = 0; for (j = 0; j < n; j++) r += a[i][j] / cs[j]; w.push(r / n); }
+    for (i = 0; i < n; i++) { var aw = 0; for (j = 0; j < n; j++) aw += a[i][j] * w[j]; lam += aw / w[i]; }
+    lam /= n;
+    var cr = (n >= 3 && RI[n]) ? ((lam - n) / (n - 1)) / RI[n] : null;
+    return { w: w, cr: cr, lam: lam, ci: n > 1 ? (lam - n) / (n - 1) : null, n: n, ri: RI[n] || 0 };
+  }
+  function subW(ids, w, subs) {
+    var cnt = {}; subs.forEach(function (s) { cnt[s.c] = (cnt[s.c] || 0) + 1; });
+    return subs.map(function (s) { var pos = ids.indexOf(s.c); return pos < 0 ? 0 : w[pos] / cnt[s.c]; });
+  }
+  function topsis(used, subs, SW, ids) { /* used: [{i, name, nums[]}] aligned to subs */
+    var den = subs.map(function (s, j) { var t = 0; used.forEach(function (u) { t += u.nums[j] * u.nums[j]; }); return Math.sqrt(t); });
+    var R = used.map(function (u) { return u.nums.map(function (x, j) { return den[j] === 0 ? 0 : x / den[j]; }); });
+    var V = R.map(function (r) { return r.map(function (x, j) { return x * SW[j]; }); });
+    function ideal(M) {
+      var best = [], worst = [];
+      subs.forEach(function (s, j) {
+        var col = M.map(function (r) { return r[j]; }), mx = Math.max.apply(null, col), mn = Math.min.apply(null, col);
+        best.push(s.dir === 'min' ? mn : mx); worst.push(s.dir === 'min' ? mx : mn);
+      });
+      return { best: best, worst: worst };
+    }
+    var I = ideal(V), IR = ideal(R);
+    return used.map(function (u, k) {
+      var dp = 0, dm = 0, parts = {};
+      V[k].forEach(function (v, j) { dp += Math.pow(v - I.best[j], 2); dm += Math.pow(v - I.worst[j], 2); });
+      dp = Math.sqrt(dp); dm = Math.sqrt(dm);
+      (ids || []).forEach(function (cid) { /* closeness to the best, using only this criterion's measures (unweighted) */
+        var p = 0, m = 0;
+        subs.forEach(function (s, j) { if (s.c === cid) { p += Math.pow(R[k][j] - IR.best[j], 2); m += Math.pow(R[k][j] - IR.worst[j], 2); } });
+        p = Math.sqrt(p); m = Math.sqrt(m); parts[cid] = (p + m) === 0 ? 0 : m / (p + m);
+      });
+      return { id: u.i, name: u.name, score: (dp + dm) === 0 ? 0 : dm / (dp + dm), parts: parts, dBest: dp, dWorst: dm };
+    }).sort(function (a, b) { return b.score - a.score; });
+  }
+  /*CALC-END*/
+
+  if (typeof document === 'undefined') { module.exports = { defaultConfig: defaultConfig, ahp: ahp, subW: subW, topsis: topsis }; return; }
+
+  var MAXP = 7, MINP = 2, MAXC = 8, MINC = 2, MAXS = 24, KEY = 'provider-scorecard-v3';
+  var SAMPLE = [
+    ['1.20','45','5','3000','4','4','92','4','1.5','3','3','4','4'],
+    ['1.60','38','3','1800','3','5','88','3','2.5','4','2','3','3'],
+    ['0.95','60','2','2400','5','3','85','4','3.0','2','3','2','2']
+  ];
+  function freshState() { var c = defaultConfig(); c.names = ['', '', '']; c.vals = [{}, {}, {}]; c.wi = { on: false, s: {} }; return c; }
+  var state = freshState();
+  try {
+    var sv = JSON.parse(localStorage.getItem(KEY));
+    if (sv && sv.criteria && sv.subs && sv.pairs && sv.names && sv.vals && sv.names.length === sv.vals.length) state = sv;
+    if (!state.wi) state.wi = { on: false, s: {} };
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function label(i) { return state.names[i].trim() || ('Provider ' + (i + 1)); }
+  function cids() { return state.criteria.map(function (c) { return c.id; }); }
+  function cname(id) { for (var i = 0; i < state.criteria.length; i++) if (state.criteria[i].id === id) return state.criteria[i].name.trim() || 'Unnamed criterion'; return ''; }
+  function subsOf(id) { return state.subs.filter(function (s) { return s.c === id; }); }
+  function orderedSubs() { var out = []; state.criteria.forEach(function (c) { out = out.concat(subsOf(c.id)); }); return out; }
+  function sname(s) { return s.name.trim() || 'Unnamed measure'; }
+  function kindFromUnit(u, old) { u = u.toLowerCase(); if (/score|rating|1\s*-\s*5/.test(u)) return 'score'; if (/%|percent/.test(u)) return 'pct'; return u.trim() ? 'number' : old; }
+  function unitOf(s) { return s.unit.trim() || (s.kind === 'score' ? 'score 1-5' : s.kind === 'pct' ? '%' : 'value'); }
+  function valid(s, v) {
+    if (v === '' || v === undefined) return null;
+    var x = Number(v); if (!isFinite(x) || x < 0) return false;
+    if (s.kind === 'score' && (x < 1 || x > 5)) return false;
+    if (s.kind === 'pct' && x > 100) return false;
+    return true;
+  }
+  var AHP = { w: [], cr: null };
+
+  /* ---------- Editor ---------- */
+  function renderEditor() {
+    $('editor').innerHTML = state.criteria.map(function (c) {
+      var subs = subsOf(c.id);
+      return '<div class="crit"><div class="crit-head"><input type="text" data-cn="' + c.id + '" value="' + esc(c.name) + '" maxlength="40" aria-label="Criterion name">' +
+        '<span class="cnt">' + subs.length + ' measure' + (subs.length === 1 ? '' : 's') + '</span>' +
+        '<button type="button" class="mini danger" data-rc="' + c.id + '"' + (state.criteria.length <= MINC ? ' disabled' : '') + '>Remove criterion</button></div>' +
+        '<div class="subs">' + subs.map(function (s) {
+          return '<div class="sub-row">' +
+            '<input type="text" data-f="name" data-s="' + s.id + '" value="' + esc(s.name) + '" maxlength="60" aria-label="Measure name">' +
+            '<input type="text" data-f="unit" data-s="' + s.id + '" value="' + esc(s.unit) + '" maxlength="30" aria-label="Unit">' +
+            '<select data-f="dir" data-s="' + s.id + '" aria-label="Better when"><option value="min"' + (s.dir === 'min' ? ' selected' : '') + '>Lower value</option><option value="max"' + (s.dir === 'max' ? ' selected' : '') + '>Higher value</option></select>' +
+            '<button type="button" class="mini danger" data-rs="' + s.id + '"' + (subs.length <= 1 ? ' disabled title="A criterion needs at least one measure"' : '') + '>Remove</button></div>';
+        }).join('') +
+        '<div><button type="button" class="mini" data-as="' + c.id + '"' + (state.subs.length >= MAXS ? ' disabled' : '') + '>Add measure</button></div></div></div>';
+    }).join('');
+    $('addCrit').disabled = state.criteria.length >= MAXC;
+  }
+  function renderAll() { renderEditor(); renderPairs(); renderGrid(); renderSliders(); renderResults(); }
+  function refreshDependents() { renderPairs(); renderGrid(); renderSliders(); renderResults(); }
+
+  $('editor').addEventListener('input', function (e) {
+    var t = e.target, cn = t.getAttribute('data-cn'), f = t.getAttribute('data-f'), sid = t.getAttribute('data-s');
+    if (cn !== null) { state.criteria.forEach(function (c) { if (c.id === +cn) c.name = t.value; }); }
+    else if (f && (f === 'name' || f === 'unit')) { state.subs.forEach(function (s) { if (s.id === +sid) { s[f] = t.value; if (f === 'unit') s.kind = kindFromUnit(t.value, s.kind); } }); }
+    else return;
+    save(); refreshDependents();
+  });
+  $('editor').addEventListener('change', function (e) {
+    var t = e.target, f = t.getAttribute('data-f'), sid = t.getAttribute('data-s');
+    if (!f || (f !== 'kind' && f !== 'dir')) return;
+    state.subs.forEach(function (s) { if (s.id === +sid) s[f] = t.value; });
+    save(); refreshDependents();
+  });
+  $('editor').addEventListener('click', function (e) {
+    var t = e.target, rc = t.getAttribute('data-rc'), rs = t.getAttribute('data-rs'), as = t.getAttribute('data-as');
+    if (rc !== null && state.criteria.length > MINC) {
+      rc = +rc; state.criteria = state.criteria.filter(function (c) { return c.id !== rc; });
+      state.subs = state.subs.filter(function (s) { return s.c !== rc; });
+      Object.keys(state.pairs).forEach(function (k) { var p = k.split('_'); if (+p[0] === rc || +p[1] === rc) delete state.pairs[k]; });
+    } else if (rs !== null) {
+      rs = +rs; var sub = state.subs.filter(function (s) { return s.id === rs; })[0];
+      if (!sub || subsOf(sub.c).length <= 1) return;
+      state.subs = state.subs.filter(function (s) { return s.id !== rs; });
+    } else if (as !== null && state.subs.length < MAXS) {
+      state.subs.push({ id: state.nextS++, name: 'New measure', c: +as, unit: 'score 1-5', dir: 'max', kind: 'score' });
+    } else return;
+    save(); renderAll();
+  });
+  $('addCrit').addEventListener('click', function () {
+    if (state.criteria.length >= MAXC || state.subs.length >= MAXS) return;
+    var id = state.nextC++;
+    state.criteria.push({ id: id, name: 'New criterion' });
+    state.subs.push({ id: state.nextS++, name: 'New measure', c: id, unit: 'score 1-5', dir: 'max', kind: 'score' });
+    save(); renderAll();
+  });
+  $('resetCfg').addEventListener('click', function () {
+    var d = defaultConfig(); state.criteria = d.criteria; state.subs = d.subs; state.pairs = d.pairs; state.nextC = d.nextC; state.nextS = d.nextS;
+    save(); renderAll();
+  });
+
+  /* ---------- Pairwise ---------- */
+  function renderPairs() {
+    var ids = cids(), html = '', i, j;
+    for (i = 0; i < ids.length - 1; i++) {
+      var rows = '', A = esc(cname(ids[i]));
+      for (j = i + 1; j < ids.length; j++) {
+        var key = ids[i] + '_' + ids[j], q = pairOf(state.pairs, ids[i], ids[j]), B = esc(cname(ids[j]));
+        var cur = q.side === 'E' ? 'E|' : q.side + '|' + q.amt;
+        function grp(side, nm) {
+          return '<optgroup label="' + nm + ' is more important">' + AMT.map(function (m) {
+            var v = side + '|' + m[0];
+            return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + m[0] + '</option>';
+          }).join('') + '</optgroup>';
+        }
+        rows += '<div class="prow"><div class="prow-t">vs <b>' + B + '</b></div><div class="prow-c">' +
+          '<select data-key="' + key + '" aria-label="' + A + ' compared with ' + B + '">' +
+          '<option value="E|"' + (cur === 'E|' ? ' selected' : '') + '>Equally important</option>' + grp('L', A) + grp('R', B) + '</select></div></div>';
+      }
+      html += '<div class="pbox"><div class="pbox-h"><span>' + A + '</span><span class="pbox-n">' + (ids.length - 1 - i) + ' comparison' + (ids.length - 1 - i === 1 ? '' : 's') + '</span></div><div class="pbox-b">' + rows + '</div></div>';
+    }
+    $('pairs').innerHTML = '<div class="pw-grid">' + html + '</div>';
+  }
+  $('crMon').addEventListener('click', function (e) {
+    var v = e.target.getAttribute ? e.target.getAttribute('data-apply') : null; if (!v) return;
+    var x = v.split('|'); state.pairs[x[0]] = { side: x[1], amt: x[2] || 'Slightly' };
+    save(); renderPairs(); renderSliders(); renderResults();
+  });
+  $('pairs').addEventListener('change', function (e) {
+    var key = e.target.getAttribute('data-key'); if (!key) return;
+    var q = state.pairs[key] || (state.pairs[key] = { side: 'E', amt: 'Slightly' });
+    var v = e.target.value.split('|'); q.side = v[0]; if (v[1]) q.amt = v[1];
+    save(); renderPairs(); renderSliders(); renderResults();
+  });
+
+  /* ---------- Grid ---------- */
+  function renderGrid() {
+    var P = state.names.length, h = '<thead><tr><th class="c-measure">Measure</th><th class="c-unit">Unit</th><th class="c-dir">Better when</th>';
+    state.names.forEach(function (n, i) {
+      h += '<th class="c-prov"><div class="th-top"><input class="name-in" type="text" id="n' + i + '" data-n="' + i + '" value="' + esc(n) + '" placeholder="Provider ' + (i + 1) + '" maxlength="40" aria-label="Name of provider ' + (i + 1) + '">' +
+        (P > MINP ? '<button type="button" class="rm" data-rm="' + i + '">Remove</button>' : '') + '</div></th>';
+    });
+    h += '<th class="c-ideal" title="Best value among the providers, in the original units">Ideal best</th><th class="c-ideal" title="Worst value among the providers, in the original units">Ideal worst</th></tr></thead><tbody>';
+    state.criteria.forEach(function (c) {
+      h += '<tr class="grp"><td class="c-measure" colspan="3">' + esc(cname(c.id)) + '<span class="wt" data-wt="' + c.id + '"></span></td><td colspan="' + (P + 2) + '"></td></tr>';
+      subsOf(c.id).forEach(function (s) {
+        h += '<tr><td class="c-measure">' + esc(sname(s)) + '</td><td class="c-unit">' + esc(unitOf(s)) + '</td><td class="c-dir">' + (s.dir === 'min' ? 'Lower value' : 'Higher value') + '</td>';
+        for (var i = 0; i < P; i++) {
+          var v = state.vals[i][s.id] === undefined ? '' : state.vals[i][s.id], ok = valid(s, v);
+          var lab = esc(sname(s) + ' for provider ' + (i + 1) + ', ' + unitOf(s));
+          if (s.kind === 'score') {
+            var SL = ['1 · Very poor', '2 · Poor', '3 · Fair', '4 · Good', '5 · Excellent'], o = '<option value=""' + (String(v) === '' ? ' selected' : '') + '>Select</option>';
+            for (var q = 1; q <= 5; q++) o += '<option value="' + q + '"' + (String(v) === String(q) ? ' selected' : '') + '>' + SL[q - 1] + '</option>';
+            h += '<td class="c-prov"><select class="num sc" data-i="' + i + '" data-s="' + s.id + '" aria-label="' + lab + '">' + o + '</select></td>';
+          } else {
+            h += '<td class="c-prov"><input class="num" type="number" inputmode="decimal" step="any" data-i="' + i + '" data-s="' + s.id + '" value="' + esc(v) + '"' + (ok === false ? ' aria-invalid="true"' : '') + ' aria-label="' + lab + '"></td>';
+          }
+        }
+        h += '<td class="c-ideal" data-ib="' + s.id + '">-</td><td class="c-ideal" data-iw="' + s.id + '">-</td></tr>';
+      });
+    });
+    h += '<tr class="status-row"><td class="c-measure">Entry status</td><td colspan="2"></td>';
+    for (var k = 0; k < P; k++) h += '<td class="c-prov" data-st="' + k + '"></td>';
+    $('grid').innerHTML = h + '<td></td><td></td></tr></tbody>';
+    $('add').disabled = P >= MAXP;
+  }
+  function used(subs) {
+    return state.names.map(function (n, i) {
+      var nums = [], have = 0, bad = 0;
+      subs.forEach(function (s) { var v = state.vals[i][s.id], ok = valid(s, v); if (ok === true) { have++; nums.push(Number(v)); } else { if (ok === false) bad++; nums.push(NaN); } });
+      return { i: i, name: label(i), nums: nums, have: have, bad: bad, complete: have === subs.length };
+    });
+  }
+
+  /* ---------- Results ---------- */
+  function wiDefault(i) { return Math.round(AHP.w[i] * 100); }
+  function wiVal(c, i) { var v = state.wi.s[c.id]; return v === undefined ? wiDefault(i) : v; }
+  function effWeights() {
+    if (!state.wi.on) return AHP.w.slice();
+    var raw = state.criteria.map(function (c, i) { return wiVal(c, i); }), t = raw.reduce(function (a, b) { return a + b; }, 0);
+    return t > 0 ? raw.map(function (v) { return v / t; }) : AHP.w.slice();
+  }
+  function renderSliders() {
+    AHP = ahp(cids(), state.pairs);
+    $('wiOn').checked = !!state.wi.on;
+    $('sliders').innerHTML = state.criteria.map(function (c, i) {
+      return '<div class="sl"><label for="sl' + c.id + '" style="color:var(--fg);font-size:0.9375rem">' + esc(cname(c.id)) + '</label>' +
+        '<input type="range" min="0" max="100" step="1" id="sl' + c.id + '" data-sl="' + c.id + '" value="' + wiVal(c, i) + '">' +
+        '<span class="val" id="slv' + c.id + '"></span></div>';
+    }).join('');
+  }
+  function updateSliderText(W) {
+    state.criteria.forEach(function (c, i) {
+      var el = $('slv' + c.id); if (!el) return;
+      el.innerHTML = '<b>' + (W[i] * 100).toFixed(1) + '%</b> <span style="color:var(--muted)">(pairwise ' + (AHP.w[i] * 100).toFixed(1) + '%)</span>';
+    });
+  }
+  function fmt(x) { return String(parseFloat(Number(x).toPrecision(4))); }
+  function colorOf(id) { return 'var(--c' + (id % 7 + 1) + ')'; }
+  function setDone(t, on) { var b = $('t-' + t); b.classList.toggle('done', !!on); b.querySelector('.tn').textContent = on ? '✓' : String(['res', 'crit', 'pw', 'data', 'wi'].indexOf(t) + 1); }
+  function summaryHTML(ranked) {
+    var a = ranked[0], b = ranked[1], gap = a.score - b.score, strong = [], weakId = null, weakV = 2;
+    state.criteria.forEach(function (c) {
+      var top = true; ranked.forEach(function (r) { if ((r.parts[c.id] || 0) > (a.parts[c.id] || 0) + 1e-9) top = false; });
+      if (top) strong.push(esc(cname(c.id)));
+      var v = a.parts[c.id] || 0; if (v < weakV) { weakV = v; weakId = c.id; }
+    });
+    var h = '<p class="lead"><b>' + esc(a.name) + '</b> ranks first with a score of ' + a.score.toFixed(3) + ', ' + gap.toFixed(3) + ' ahead of ' + esc(b.name) + '.</p>';
+    h += strong.length ? '<p>This provider has the best result of all providers on: ' + strong.join(', ') + '.</p>' : '<p>This provider does not have the best result on any single criterion. The lead comes from a balanced result across all criteria.</p>';
+    if (weakId !== null) h += '<p>The weakest area is ' + esc(cname(weakId)) + ' (closeness ' + weakV.toFixed(2) + ' out of 1).</p>';
+    if (gap < 0.05) h += '<p class="callout">This is a close result. A lead under 0.05 can change if the priorities change, so test the ranking in the What-if analysis tab.</p>';
+    if (state.wi.on) h += '<p class="note">This result uses the what-if weights.</p>';
+    return h;
+  }
+  function radarSVG(ranked) {
+    var n = state.criteria.length, cx = 210, cy = 172, R = 112, i, k;
+    function pt(idx, v) { var ang = -Math.PI / 2 + idx * 2 * Math.PI / n; return [cx + R * v * Math.cos(ang), cy + R * v * Math.sin(ang), ang]; }
+    var g = '';
+    [0.25, 0.5, 0.75, 1].forEach(function (lv) {
+      var pts = []; for (i = 0; i < n; i++) { var q = pt(i, lv); pts.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); }
+      g += '<polygon points="' + pts.join(' ') + '" style="fill:none;stroke:var(--line);stroke-width:1"/>';
+      if (lv === 0.5 || lv === 1) g += '<text x="' + (cx + 4) + '" y="' + (cy - R * lv - 2).toFixed(1) + '" style="fill:var(--muted);font-size:9px">' + (lv === 1 ? '1' : '0.5') + '</text>';
+    });
+    for (i = 0; i < n; i++) {
+      var e = pt(i, 1), c = state.criteria[i], nm = cname(c.id), lines = [nm];
+      if (nm.length > 14 && nm.indexOf(' ') > 0) { var mid = Math.floor(nm.length / 2), cut = nm.lastIndexOf(' ', mid); if (cut < 3) cut = nm.indexOf(' ', mid); lines = [nm.slice(0, cut), nm.slice(cut + 1)]; }
+      var lx = cx + (R + 12) * Math.cos(e[2]), ly = cy + (R + 12) * Math.sin(e[2]), cs = Math.cos(e[2]);
+      var anchor = cs > 0.2 ? 'start' : cs < -0.2 ? 'end' : 'middle', dy = Math.sin(e[2]) < -0.5 ? -(lines.length - 1) * 11 : Math.sin(e[2]) > 0.5 ? 8 : 4;
+      g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" style="stroke:var(--line);stroke-width:1"/>';
+      g += '<text text-anchor="' + anchor + '" style="fill:var(--fg);font-size:11px;font-weight:600">' + lines.map(function (ln, li) { return '<tspan x="' + lx.toFixed(1) + '" y="' + (ly + dy + li * 11).toFixed(1) + '">' + esc(ln) + '</tspan>'; }).join('') + '</text>';
+    }
+    ranked.forEach(function (r) {
+      var pts = [], dots = '';
+      for (k = 0; k < n; k++) { var v = r.parts[state.criteria[k].id] || 0, q = pt(k, v); pts.push(q[0].toFixed(1) + ',' + q[1].toFixed(1)); dots += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3" style="fill:' + colorOf(r.id) + '"><title>' + esc(r.name) + ', ' + esc(cname(state.criteria[k].id)) + ': ' + v.toFixed(2) + '</title></circle>'; }
+      g += '<polygon points="' + pts.join(' ') + '" style="fill:' + colorOf(r.id) + ';fill-opacity:0.12;stroke:' + colorOf(r.id) + ';stroke-width:2;stroke-linejoin:round"/>' + dots;
+    });
+    return '<svg viewBox="0 0 420 350" role="img" aria-label="Radar chart of the closeness to the best result on each criterion for each provider" style="width:100%;height:auto;max-width:560px;display:block;margin:0 auto">' + g + '</svg>';
+  }
+  function chartHTML(ranked) {
+    var h = '<h3 class="sub-h" style="margin:0 0 8px">Score by criterion <span class="meta" style="font-weight:400;color:var(--muted);font-size:0.8125rem">closeness to the best result on each criterion, 0 to 1</span></h3><div class="legend">' +
+      ranked.map(function (r) { return '<span class="lg"><i style="background:' + colorOf(r.id) + '"></i>' + esc(r.name) + '</span>'; }).join('') + '</div><div class="cmix"><div class="radar">' + radarSVG(ranked) + '</div><div class="cgrid">';
+    state.criteria.forEach(function (c) {
+      h += '<div class="cr"><div class="cr-n">' + esc(cname(c.id)) + '</div>' + ranked.map(function (r) {
+        var v = r.parts[c.id] || 0;
+        return '<div class="cb" title="' + esc(r.name) + ': ' + v.toFixed(2) + '"><div class="tr"><i style="width:' + (v * 100).toFixed(1) + '%;background:' + colorOf(r.id) + '"></i></div><span>' + v.toFixed(2) + '</span></div>';
+      }).join('') + '</div>';
+    });
+    return h + '</div></div>';
+  }
+  function renderMonitor() {
+    var el = $('crMon'); if (!el) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.prow.flag'), function (r) { r.classList.remove('flag'); });
+    var A = AHP, cr = A.cr;
+    if (cr === null || cr === undefined) {
+      el.innerHTML = '<div><div class="lbl">Consistency ratio</div><div class="big">n/a</div></div><div></div><div></div><div class="crmsg">The check needs 3 or more criteria.</div>';
+      return;
+    }
+    var okc = cr <= 0.1, pos = Math.min(cr / 0.2, 1) * 100;
+    var msg = '', recHTML = '';
+    if (okc) msg = 'The answers are consistent. The weights can be used (the ratio stays at or below 0.10).';
+    else {
+      var ids = cids(), opts = [{ side: 'E', amt: 'Slightly' }], recs = [], i, j, k;
+      ['L', 'R'].forEach(function (sd) { AMT.forEach(function (m) { opts.push({ side: sd, amt: m[0] }); }); });
+      function optText(oi, oj, o) { return o.side === 'E' ? 'Equally important' : esc(cname(o.side === 'L' ? ids[oi] : ids[oj])) + ' more important: ' + o.amt; }
+      for (i = 0; i < ids.length; i++) for (j = i + 1; j < ids.length; j++) {
+        var key = ids[i] + '_' + ids[j], cur = pairOf(state.pairs, ids[i], ids[j]), best = null;
+        opts.forEach(function (o) {
+          if (o.side === cur.side && (o.side === 'E' || o.amt === cur.amt)) return;
+          var t = {}; Object.keys(state.pairs).forEach(function (q) { t[q] = state.pairs[q]; }); t[key] = o;
+          var c = ahp(ids, t).cr; if (c !== null && (best === null || c < best.cr)) best = { o: o, cr: c };
+        });
+        if (best) recs.push({ key: key, i: i, j: j, cur: cur, best: best });
+      }
+      recs.sort(function (x, y) { return x.best.cr - y.best.cr; }); recs = recs.slice(0, 3);
+      if (recs.length) {
+        var first = recs[0].best.cr;
+        msg = 'Some answers conflict with each other, so the ratio is above 0.10. ' + (first <= 0.1 ? 'Change 1 alone brings the ratio to ' + first.toFixed(3) + ', which is within the limit.' : 'Make change 1, then check the monitor again, because more changes may be needed.');
+        recHTML = '<div class="recs"><div class="lbl">Recommended changes <span style="text-transform:none;letter-spacing:0;font-weight:400">(each ratio shows the result of that single change)</span></div><ol>' + recs.map(function (r, n) {
+          return '<li><b>' + esc(cname(ids[r.i])) + ' vs ' + esc(cname(ids[r.j])) + '</b>: change from <i>' + optText(r.i, r.j, r.cur) + '</i> to <i>' + optText(r.i, r.j, r.best.o) + '</i>. The ratio becomes <b>' + r.best.cr.toFixed(3) + '</b>. ' +
+            '<button type="button" class="mini" data-apply="' + r.key + '|' + r.best.o.side + '|' + esc(r.best.o.amt) + '">Apply change ' + (n + 1) + '</button></li>';
+        }).join('') + '</ol></div>';
+        recs.forEach(function (r) { var sel = document.querySelector('select[data-key="' + r.key + '"]'); if (sel && sel.closest) { var row = sel.closest('.prow'); if (row) row.classList.add('flag'); } });
+      } else msg = 'Some answers conflict with each other, so the ratio is above 0.10. Review the comparisons below.';
+    }
+    el.innerHTML = '<div><div class="lbl">Consistency ratio</div><div class="big ' + (okc ? 'ok' : 'bad') + '">' + cr.toFixed(3) + '</div></div>' +
+      '<div><div class="gauge" role="img" aria-label="Consistency ratio ' + cr.toFixed(3) + ' on a scale from 0 to 0.20, limit 0.10"><div class="mk" style="left:' + pos.toFixed(1) + '%"></div></div><div class="gscale"><span style="left:0">0</span><span style="left:50%">0.10 limit</span><span style="left:100%">0.20+</span></div></div>' +
+      '<div class="cstats"><span>Criteria</span><span>' + A.n + '</span><span>Largest eigenvalue</span><span>' + A.lam.toFixed(3) + '</span><span>Consistency index</span><span>' + A.ci.toFixed(3) + '</span><span>Random index</span><span>' + A.ri.toFixed(2) + '</span></div>' +
+      '<div class="crmsg ' + (okc ? 'ok' : 'bad') + '">' + msg + '</div>' + recHTML;
+  }
+  function weightsFor(W, k, p) {
+    var rest = 1 - W[k], out = [];
+    for (var i = 0; i < W.length; i++) out.push(i === k ? p : (rest > 1e-9 ? (1 - p) * W[i] / rest : (1 - p) / (W.length - 1)));
+    return out;
+  }
+  function renderBreakeven(usable, subs, ids, W, ranked) {
+    var el = $('breakeven'); if (!el || $('p-wi').hidden) return;
+    if (ranked.length < 2) { el.innerHTML = '<p class="note">Complete the LSP Input sheet for at least two providers to run the break-even check.</p>'; return; }
+    function winnerAt(w) { return topsis(usable, subs, subW(ids, w, subs), ids)[0]; }
+    var lead = ranked[0], rows = [], best = null;
+    state.criteria.forEach(function (c, k) {
+      function edge(dir) {
+        var last = W[k], lim = dir < 0 ? 0 : 1;
+        for (var guard = 0; guard < 200; guard++) {
+          var p = dir < 0 ? Math.max(lim, last - 0.01) : Math.min(lim, last + 0.01);
+          if (p === last) return null;
+          if (winnerAt(weightsFor(W, k, p)).id !== lead.id) {
+            var lo = last, hi = p;
+            for (var n = 0; n < 24; n++) { var mid = (lo + hi) / 2; if (winnerAt(weightsFor(W, k, mid)).id === lead.id) lo = mid; else hi = mid; }
+            return { p: (lo + hi) / 2, by: winnerAt(weightsFor(W, k, hi)).name };
+          }
+          if (p === lim) return null; last = p;
+        }
+        return null;
+      }
+      var dn = edge(-1), up = edge(1);
+      rows.push({ c: c, k: k, dn: dn, up: up });
+      [[dn, 'falls', W[k] - (dn ? dn.p : 0)], [up, 'rises', (up ? up.p : 0) - W[k]]].forEach(function (x) {
+        if (x[0] && (best === null || x[2] < best.d)) best = { d: x[2], row: rows[rows.length - 1], to: x[0], verb: x[1] };
+      });
+    });
+    var pc = function (x) { return (x * 100).toFixed(1) + '%'; };
+    var sum;
+    if (best) sum = '<b>' + esc(lead.name) + '</b> is most sensitive to <b>' + esc(cname(best.row.c.id)) + '</b>. If the weight ' + best.verb + ' by ' + (best.d * 100).toFixed(1) + ' points to ' + pc(best.to.p) + ', <b>' + esc(best.to.by) + '</b> takes first place.';
+    else sum = '<b>' + esc(lead.name) + '</b> stays first whatever weight a single criterion receives.';
+    el.innerHTML = '<div class="be-sum">' + sum + '</div><div class="scroll"><table class="plain"><thead><tr><th>Criterion</th><th>Weight now</th><th>First place holds between</th><th>Range</th><th>What changes at the limits</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var lo = r.dn ? r.dn.p : 0, hi = r.up ? r.up.p : 1;
+        var txt = (r.dn ? 'Below ' + pc(r.dn.p) + ': ' + esc(r.dn.by) + ' takes first place. ' : 'No change down to 0%. ') + (r.up ? 'Above ' + pc(r.up.p) + ': ' + esc(r.up.by) + ' takes first place.' : 'No change up to 100%.');
+        return '<tr data-be="' + r.c.id + '" data-lo="' + (r.dn ? r.dn.p.toFixed(4) : '') + '" data-hi="' + (r.up ? r.up.p.toFixed(4) : '') + '"><td><b>' + esc(cname(r.c.id)) + '</b></td><td>' + pc(W[r.k]) + '</td><td>' + pc(lo) + ' to ' + pc(hi) + '</td>' +
+          '<td style="min-width:170px"><div class="beb" role="img" aria-label="First place holds between ' + pc(lo) + ' and ' + pc(hi) + '"><div class="seg" style="left:' + (lo * 100).toFixed(1) + '%;width:' + ((hi - lo) * 100).toFixed(1) + '%"></div><div class="mk" style="left:' + (W[r.k] * 100).toFixed(1) + '%"></div></div></td><td class="wrapc">' + txt + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function renderResults() {
+    var ids = cids(), subs = orderedSubs();
+    AHP = ahp(ids, state.pairs);
+    var W = effWeights();
+    $('weights').innerHTML = state.criteria.map(function (c, i) {
+      var p = W[i] * 100;
+      return '<div class="wl"><span>' + esc(cname(c.id)) + '</span><b>' + p.toFixed(1) + '%</b><div class="bar"><i style="width:' + p.toFixed(1) + '%"></i></div></div>';
+    }).join('');
+    $('crMeta').textContent = state.wi.on ? 'What-if weights' : (AHP.cr === null ? 'Consistency n/a' : 'Consistency ratio ' + AHP.cr.toFixed(3));
+    var okc = AHP.cr === null || AHP.cr <= 0.1;
+    $('crPill').className = 'pill ' + (okc ? 'ok' : 'bad');
+    $('crPill').textContent = AHP.cr === null ? 'Consistency check needs 3 or more criteria' : (okc ? 'Answers are consistent' : 'Some answers conflict: please review');
+    state.criteria.forEach(function (c, i) { var el = document.querySelector('[data-wt="' + c.id + '"]'); if (el) el.textContent = (W[i] * 100).toFixed(1) + '% importance'; });
+
+    var items = used(subs), usable = items.filter(function (x) { return x.complete; });
+    var entered = items.reduce(function (t, x) { return t + x.have; }, 0), total = items.length * subs.length;
+    Array.prototype.forEach.call(document.querySelectorAll('.num.miss'), function (el) { el.classList.remove('miss'); });
+    items.forEach(function (it) {
+      var el = document.querySelector('[data-st="' + it.i + '"]');
+      if (el) {
+        if (it.complete) el.innerHTML = '<span class="ok">Complete</span>';
+        else if (it.bad) el.innerHTML = '<span class="bad">Check ' + it.bad + ' value' + (it.bad > 1 ? 's' : '') + '</span>';
+        else el.innerHTML = '<span class="bad">' + it.have + ' of ' + subs.length + '</span>';
+      }
+      if (it.have > 0 && !it.complete) subs.forEach(function (s) {
+        var v = state.vals[it.i][s.id];
+        if (v === '' || v === undefined) { var f = document.querySelector('[data-i="' + it.i + '"][data-s="' + s.id + '"]'); if (f) f.classList.add('miss'); }
+      });
+    });
+    $('meta').textContent = usable.length + ' of ' + items.length + ' providers complete, ' + entered + ' of ' + total + ' values entered';
+    subs.forEach(function (s, j) {
+      var b = document.querySelector('[data-ib="' + s.id + '"]'), w = document.querySelector('[data-iw="' + s.id + '"]'); if (!b || !w) return;
+      if (usable.length < 2) { b.textContent = '-'; w.textContent = '-'; return; }
+      var col = usable.map(function (u) { return u.nums[j]; }), mn = Math.min.apply(null, col), mx = Math.max.apply(null, col);
+      b.textContent = fmt(s.dir === 'min' ? mn : mx); w.textContent = fmt(s.dir === 'min' ? mx : mn);
+    });
+    var ranked = usable.length >= 2 ? topsis(usable, subs, subW(ids, W, subs), ids) : [];
+    var base = (state.wi.on && usable.length >= 2) ? topsis(usable, subs, subW(ids, AHP.w, subs), ids) : null;
+    $('wiChip').hidden = !state.wi.on; $('rMeta').hidden = !!state.wi.on;
+    if (ranked.length < 2) {
+      $('results').innerHTML = '<div class="empty">Complete all ' + subs.length + ' values for at least two providers to see the ranking. ' + entered + ' of ' + total + ' values entered so far.<div class="goto"><button type="button" class="mini" data-goto="data">Go to LSP Input</button></div></div>';
+      $('summary').innerHTML = '<p class="note">A short summary of the result appears here once the ranking is available.</p>';
+      $('chart').hidden = true; $('howTbl').innerHTML = '';
+    } else {
+      $('results').innerHTML = '<ol class="ranks">' + ranked.map(function (r, i) {
+        return '<li class="rank' + (i === 0 ? ' first' : '') + '"><span class="pos">' + (i + 1) + '</span><div><div class="nm">' + esc(r.name) + '</div><div class="bar"><i style="width:' + (r.score * 100).toFixed(1) + '%"></i></div></div><span class="sc">' + r.score.toFixed(3) + '</span></li>';
+      }).join('') + '</ol>' + (ranked.length < items.length ? '<p class="note" style="margin-top:10px">Providers with missing or invalid values are not ranked.</p>' : '');
+      $('summary').innerHTML = summaryHTML(ranked);
+      $('chart').hidden = false; $('chart').innerHTML = chartHTML(ranked);
+      $('howTbl').innerHTML = '<thead><tr><th>Provider</th><th>D+ (to best)</th><th>D- (to worst)</th><th>Score</th></tr></thead><tbody>' + ranked.map(function (r) {
+        return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + r.dBest.toFixed(4) + '</td><td>' + r.dWorst.toFixed(4) + '</td><td>' + r.score.toFixed(3) + '</td></tr>';
+      }).join('') + '</tbody>';
+    }
+    $('tbData').textContent = entered + ' of ' + total + ' values';
+    $('tbCrit').textContent = state.criteria.length + ' criteria, ' + subs.length + ' measures';
+    $('tbPw').textContent = AHP.cr === null ? 'n/a' : (okc ? 'Consistent' : 'Review'); $('tbPw').className = 'tb' + (okc ? '' : ' bad');
+    $('tbWi').textContent = state.wi.on ? 'On' : '';
+    setDone('crit', state.criteria.length >= MINC); setDone('pw', okc && AHP.cr !== null); setDone('data', usable.length >= 2); setDone('res', ranked.length >= 2);
+    $('tbRes').textContent = ranked.length >= 2 ? '1st: ' + ranked[0].name : '';
+    renderMonitor();
+    window.__ranked = ranked; window.__W = W;
+    renderBreakeven(usable, subs, ids, W, ranked);
+    updateSliderText(W);
+    renderWhatIf(ranked, base, ids);
+  }
+  function renderWhatIf(ranked, base, ids) {
+    var cmp = $('wiCompare');
+    if (!state.wi.on) cmp.innerHTML = '<p class="note">The ranking currently uses the weights from the pairwise comparison. Turn on what-if weights to compare the two rankings here.</p>';
+    else if (!base || ranked.length < 2) cmp.innerHTML = '<p class="note">Complete the data for at least two providers to compare rankings.</p>';
+    else {
+      var rb = {}; base.forEach(function (r, i) { rb[r.id] = { rank: i + 1, score: r.score }; });
+      cmp.innerHTML = '<h3 class="sub-h">Ranking: pairwise weights and what-if weights</h3><div class="scroll"><table class="plain"><thead><tr><th>Provider</th><th>Pairwise rank</th><th>Pairwise score</th><th>What-if rank</th><th>What-if score</th><th>Change</th></tr></thead><tbody>' +
+        ranked.map(function (r, i) {
+          var d = rb[r.id].rank - (i + 1), txt = d > 0 ? '<span class="chg-up">Up ' + d + '</span>' : d < 0 ? '<span class="chg-down">Down ' + (-d) + '</span>' : 'No change';
+          return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + rb[r.id].rank + '</td><td>' + rb[r.id].score.toFixed(3) + '</td><td>' + (i + 1) + '</td><td>' + r.score.toFixed(3) + '</td><td>' + txt + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    var bt = $('breakdown');
+    if (ranked.length < 2) { bt.innerHTML = '<tbody><tr><td class="note">Complete all values for at least two providers to see the breakdown.</td></tr></tbody>'; return; }
+    bt.innerHTML = '<thead><tr><th>Provider</th>' + state.criteria.map(function (c) { return '<th>' + esc(cname(c.id)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      ranked.map(function (r) {
+        return '<tr><td><b>' + esc(r.name) + '</b></td>' + state.criteria.map(function (c) {
+          var v = r.parts[c.id] || 0, w = (v * 100).toFixed(0);
+          return '<td class="cell" style="background:linear-gradient(90deg, var(--accent-soft) ' + w + '%, transparent ' + w + '%)">' + v.toFixed(2) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+  }
+  $('sliders').addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-sl'); if (id === null) return;
+    state.wi.s[+id] = Number(e.target.value);
+    if (!state.wi.on) { state.wi.on = true; $('wiOn').checked = true; }
+    save(); renderResults();
+  });
+  $('wiOn').addEventListener('change', function () { state.wi.on = $('wiOn').checked; if (state.wi.on) { AHP = ahp(cids(), state.pairs); } save(); renderResults(); });
+  $('wiReset').addEventListener('click', function () { state.wi = { on: false, s: {} }; save(); renderSliders(); renderResults(); });
+
+  /* ---------- Provider events ---------- */
+  $('grid').addEventListener('input', function (e) {
+    var t = e.target, n = t.getAttribute('data-n'), i = t.getAttribute('data-i'), sid = t.getAttribute('data-s');
+    if (n !== null) state.names[+n] = t.value;
+    else if (i !== null && sid !== null) {
+      state.vals[+i][+sid] = t.value;
+      var sub = state.subs.filter(function (s) { return s.id === +sid; })[0], ok = sub ? valid(sub, t.value) : null;
+      if (ok === false) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
+    } else return;
+    save(); renderResults();
+  });
+  $('grid').addEventListener('click', function (e) {
+    var r = e.target.getAttribute('data-rm'); if (r === null || state.names.length <= MINP) return;
+    state.names.splice(+r, 1); state.vals.splice(+r, 1); save(); renderGrid(); renderResults();
+  });
+  $('add').addEventListener('click', function () {
+    if (state.names.length >= MAXP) return;
+    state.names.push(''); state.vals.push({}); save(); renderGrid(); renderResults();
+  });
+  $('clear').addEventListener('click', function () {
+    state.names = ['', '', '']; state.vals = [{}, {}, {}]; save(); renderGrid(); renderResults();
+  });
+  $('sample').addEventListener('click', function () {
+    var d = defaultConfig(); state.criteria = d.criteria; state.subs = d.subs; state.pairs = d.pairs; state.nextC = d.nextC; state.nextS = d.nextS;
+    state.names = ['Sample provider A', 'Sample provider B', 'Sample provider C'];
+    state.vals = SAMPLE.map(function (r) { var o = {}; r.forEach(function (v, j) { o[j] = v; }); return o; });
+    save(); renderAll();
+  });
+  var tt; function toast(m) { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(function () { $('toast').textContent = ''; }, 3500); }
+  function copyText(text, msg) {
+    function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); toast(ok ? msg : 'Copy is blocked here. Select the text and copy by hand.'); }
+    try { navigator.clipboard.writeText(text).then(function () { toast(msg); }, fb); } catch (e) { fb(); }
+  }
+  $('copy').addEventListener('click', function () {
+    var r = window.__ranked || [];
+    if (r.length < 2) { toast('Nothing to copy yet'); return; }
+    copyText('Provider ranking (TOPSIS score)\n' + r.map(function (x, i) { return (i + 1) + '. ' + x.name + ': ' + x.score.toFixed(3); }).join('\n') +
+      '\n\nCriteria importance\n' + state.criteria.map(function (c, i) { return cname(c.id) + ': ' + ((window.__W || AHP.w)[i] * 100).toFixed(1) + '%'; }).join('\n'), 'Copied');
+  });
+
+  /* ---------- Report preview and export ---------- */
+  var repOpts = { rank: true, weights: true, inputs: true };
+  function reportSections() {
+    var r = window.__ranked || [], W = window.__W || AHP.w, subs = orderedSubs(), S = [];
+    function add(title, head, rows) { S.push({ title: 'Table ' + (S.length + 1) + '. ' + title, head: head, rows: rows }); }
+    if (repOpts.rank) add('Provider ranking (TOPSIS score)', ['Rank', 'Provider', 'TOPSIS score'].concat(state.criteria.map(function (c) { return cname(c.id); })),
+      r.map(function (x, i) { return [String(i + 1), x.name, x.score.toFixed(3)].concat(state.criteria.map(function (c) { return (x.parts[c.id] || 0).toFixed(2); })); }));
+    if (repOpts.weights) add('Criteria weights', ['Criterion', 'Weight (%)', 'Measures'],
+      state.criteria.map(function (c, i) { return [cname(c.id), (W[i] * 100).toFixed(1), String(subsOf(c.id).length)]; }));
+    if (repOpts.inputs) {
+      var usable = used(subs).filter(function (x) { return x.complete; });
+      add('Input values and ideal values', ['Criterion', 'Measure', 'Unit', 'Better when'].concat(state.names.map(function (n, i) { return label(i); })).concat(['Ideal best', 'Ideal worst']),
+        subs.map(function (sb, j) {
+          var vals = state.names.map(function (n, i) { var v = state.vals[i][sb.id]; return (v === undefined || v === '') ? '-' : String(v); }), ib = '-', iw = '-';
+          if (usable.length >= 2) { var col = usable.map(function (u) { return u.nums[j]; }), mn = Math.min.apply(null, col), mx = Math.max.apply(null, col); ib = fmt(sb.dir === 'min' ? mn : mx); iw = fmt(sb.dir === 'min' ? mx : mn); }
+          return [cname(sb.c), sname(sb), unitOf(sb), sb.dir === 'min' ? 'Lower value' : 'Higher value'].concat(vals).concat([ib, iw]);
+        }));
+    }
+    return S;
+  }
+  function reportNotes() {
+    var d = new Date(), ds = ''; try { ds = d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { ds = d.toDateString(); }
+    var n = ['Prepared ' + ds + '.',
+      'Method: criteria weights come from an AHP pairwise comparison' + (AHP.cr === null ? '' : ' (consistency ratio ' + AHP.cr.toFixed(3) + ')') + '. Providers are ranked with TOPSIS, where the score runs from 0 to 1 and a higher score is better.',
+      'Criterion columns show closeness to the best result on that criterion alone.'];
+    if (state.wi.on) n.push('What-if weights were used in place of the pairwise weights.');
+    return n;
+  }
+  function htmlTable(cap, head, rows) {
+    return '<p><b>' + esc(cap) + '</b></p><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function reportInner() {
+    return '<h1>Logistics service provider evaluation</h1>' + reportNotes().map(function (t) { return '<p class="meta">' + esc(t) + '</p>'; }).join('') +
+      (reportSections().map(function (x) { return htmlTable(x.title, x.head, x.rows); }).join('') || '<p>Select at least one section to include.</p>');
+  }
+  function csvCell(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvOfReport() {
+    var L = function (r) { return r.map(csvCell).join(','); }, out = [];
+    reportSections().forEach(function (x) { out.push(csvCell(x.title)); out.push(L(x.head)); x.rows.forEach(function (r) { out.push(L(r)); }); out.push(''); });
+    reportNotes().forEach(function (t) { out.push(csvCell(t)); });
+    return out.join('\r\n');
+  }
+  function renderPreview() { $('pvBody').innerHTML = '<div class="rep">' + reportInner() + '</div>'; }
+  function openPreview() {
+    if ((window.__ranked || []).length < 2) { toast('Complete the data for at least two providers to preview the report'); return; }
+    renderPreview(); $('pv').hidden = false; $('pvClose').focus();
+  }
+  function closePreview() { $('pv').hidden = true; $('pvBtn').focus(); }
+  $('pvBtn').addEventListener('click', openPreview);
+  $('pvClose').addEventListener('click', closePreview);
+  $('pv').addEventListener('click', function (e) { if (e.target === $('pv')) closePreview(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('pv').hidden) closePreview(); });
+  $('pv').addEventListener('change', function (e) { var k = e.target.getAttribute('data-sec'); if (!k) return; repOpts[k] = e.target.checked; renderPreview(); });
+  $('copyTable').addEventListener('click', function () {
+    var S = reportSections(); if (!S.length) { toast('Select at least one section'); return; }
+    var html = reportInner();
+    var text = reportNotes().concat(['']).concat(S.reduce(function (acc, x) { return acc.concat([x.title, x.head.join('\t')]).concat(x.rows.map(function (r) { return r.join('\t'); })).concat(['']); }, [])).join('\n');
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]).then(function () { toast('Copied. Paste into Word'); }, function () { copyText(text, 'Copied as text, paste into Excel or Word'); });
+        return;
+      }
+    } catch (e) {}
+    copyText(text, 'Copied as text, paste into Excel or Word');
+  });
+
+  /* ---------- Save and load a data file ---------- */
+  var DL = null;
+  try {
+    if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { DL = d; if (d) { $('saveData').hidden = false; $('dlCsv').hidden = false; $('dlHtml').hidden = false; } }, function () {});
+  } catch (e) {}
+  function saveFile(name, data, msg) {
+    if (!DL) return;
+    DL.save({ filename: name, data: data }).then(function () { toast(msg); }, function (err) { if (!err || err.code !== 'declined') toast('This file could not be saved here'); });
+  }
+  $('saveData').addEventListener('click', function () { saveFile('lsp-evaluation-data.json', JSON.stringify({ app: 'provider-scorecard', version: 1, state: state }, null, 1), 'Data file saved'); });
+  $('dlCsv').addEventListener('click', function () {
+    if (!reportSections().length) { toast('Select at least one section'); return; }
+    saveFile('provider-evaluation-tables.csv', csvOfReport(), 'Tables saved');
+  });
+  $('dlHtml').addEventListener('click', function () {
+    if (!reportSections().length) { toast('Select at least one section'); return; }
+    saveFile('provider-evaluation-report.html', '<!doctype html><html><head><meta charset="utf-8"><title>Logistics service provider evaluation</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#14202E}table{border-collapse:collapse;margin-bottom:18px}th,td{border:1px solid #999;padding:4px 8px;font-size:13px;text-align:left}th{background:#eef1f5}p.meta{color:#55606C;font-size:13px;margin:0 0 6px}</style></head><body>' + reportInner() + '</body></html>', 'Report saved');
+  });
+  $('loadData').addEventListener('click', function () { $('loadFile').click(); });
+  $('loadFile').addEventListener('change', function () {
+    var f = $('loadFile').files && $('loadFile').files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var o = JSON.parse(rd.result); o = o && o.state ? o.state : o;
+        if (!(o && Array.isArray(o.criteria) && Array.isArray(o.subs) && o.pairs && Array.isArray(o.names) && Array.isArray(o.vals) && o.names.length === o.vals.length && o.names.length >= MINP && o.names.length <= MAXP && o.criteria.length >= MINC)) throw new Error('shape');
+        if (!o.wi) o.wi = { on: false, s: {} };
+        if (typeof o.nextC !== 'number') o.nextC = o.criteria.reduce(function (m, c) { return Math.max(m, c.id + 1); }, 0);
+        if (typeof o.nextS !== 'number') o.nextS = o.subs.reduce(function (m, c) { return Math.max(m, c.id + 1); }, 0);
+        state = o; save(); renderAll(); toast('Data file loaded');
+      } catch (e) { toast('That file is not a scorecard data file'); }
+      $('loadFile').value = '';
+    };
+    rd.readAsText(f);
+  });
+
+  /* ---------- Entry shortcuts: Enter moves down, paste a block from Excel ---------- */
+  $('grid').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var t = e.target, i = t.getAttribute('data-i'), sid = t.getAttribute('data-s'); if (i === null || sid === null) return;
+    var order = orderedSubs(), k = order.map(function (x) { return x.id; }).indexOf(+sid), nx = order[k + 1]; if (!nx) return;
+    var el = document.querySelector('[data-i="' + i + '"][data-s="' + nx.id + '"]'); if (el) { e.preventDefault(); el.focus(); }
+  });
+  $('grid').addEventListener('paste', function (e) {
+    var t = e.target, i = t.getAttribute('data-i'), sid = t.getAttribute('data-s'); if (i === null || sid === null) return;
+    var txt = (e.clipboardData && e.clipboardData.getData('text')) || ''; if (!/[\t\n]/.test(txt.replace(/\s+$/, ''))) return;
+    e.preventDefault();
+    var order = orderedSubs(), k = order.map(function (x) { return x.id; }).indexOf(+sid), rows = txt.replace(/\s+$/, '').split(/\r?\n/), n = 0;
+    rows.forEach(function (line, r) {
+      var sub = order[k + r]; if (!sub) return;
+      line.split('\t').forEach(function (cell, c) {
+        var pi = +i + c; while (pi >= state.names.length && state.names.length < MAXP) { state.names.push(''); state.vals.push({}); }
+        if (pi >= state.names.length) return;
+        var v = cell.replace(/[%$,\s]/g, ''); if (v === '') return;
+        if (sub.kind === 'score' && isFinite(Number(v))) v = String(Math.round(Number(v)));
+        state.vals[pi][sub.id] = v; n++;
+      });
+    });
+    save(); renderGrid(); renderResults(); toast('Pasted ' + n + ' value' + (n === 1 ? '' : 's'));
+  });
+  document.addEventListener('click', function (e) {
+    var g = e.target.getAttribute ? e.target.getAttribute('data-goto') : null; if (g) showTab(g);
+  });
+
+  var TABS = ['res', 'crit', 'pw', 'data', 'wi'];
+  function showTab(name) {
+    var wasHidden = $('p-' + name).hidden;
+    TABS.forEach(function (t) {
+      var on = t === name;
+      $('p-' + t).hidden = !on;
+      var b = $('t-' + t); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    });
+    if (name === 'wi' && wasHidden) renderResults();
+  }
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-tab]') : null; if (b) showTab(b.getAttribute('data-tab'));
+  });
+  document.querySelector('.tabs').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var cur = TABS.filter(function (t) { return $('t-' + t).getAttribute('aria-selected') === 'true'; })[0], i = TABS.indexOf(cur);
+    i = (i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length; showTab(TABS[i]); $('t-' + TABS[i]).focus();
+  });
+
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
